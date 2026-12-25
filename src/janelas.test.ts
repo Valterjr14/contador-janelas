@@ -117,6 +117,27 @@ describe("entrada desordenada e duplicada", () => {
   });
 });
 
+// clinica desconhecida ou sentAt inválido devem lançar erro
+describe("erros de entrada", () => {
+  // mensagem com sentAt inválido deve lançar erro
+  test("mensagem com sentAt inválido lança erro", () => {
+    expect(() =>
+      contarJanelas([
+        msg("m1", "patient", "2027-03-01T09:00:00-03:00"),
+        msg("m2", "patient", "invalido")], [clinica]),
+    ).toThrow(/sentAt inválido/);
+  });
+
+  // mensagem com clínica desconhecida deve lançar erro
+  test("mensagem com clínica desconhecida lança erro", () => {
+    expect(() =>
+      contarJanelas([
+        msg("m1", "patient", "2027-03-01T09:00:00-03:00"),
+        { ...msg("m2", "patient", "2027-03-02T09:01:00-03:00"), clinicId: "desconhecida" }], [clinica]),
+    ).toThrow(/clínica desconhecida/);
+  });
+});
+
 // cota e excedente
 describe("cota e excedente", () => {
   // cota = quotaPerProfessional × professionals

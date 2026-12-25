@@ -25,7 +25,7 @@ export type Relatorio = {
 
 const JANELA_MS = 24 * 60 * 60 * 1000;
 
-// um formataor por fuso horário
+// um formatador por fuso horário
 const formatadores = new Map<string, Intl.DateTimeFormat>();
 
 // devolve "AAAA-MM" para o instante `ts`, no fuso `timezone`.
