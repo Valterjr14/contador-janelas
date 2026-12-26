@@ -18,6 +18,7 @@ export type Relatorio = {
   clinicId: string;
   month: string;
   windows: number;
+  retomadas: number;
   quota: number;
   overage: number;
   overageCents: number;
@@ -49,6 +50,8 @@ export function mesNoFuso(ts: number, timezone: string): string {
 /*
   conta as janelas de conversa de cada clínica por mês e calcula o excedente.
   Regra: uma janela abre quando o PACIENTE escreve e a mensagem anterior DELE, na mesma conversa, foi há mais de 24h (ou não existe).
+  Retomada: uma janela é retomada quando, além disso, NENHUMA mensagem (de ninguém) foi trocada
+  na conversa há mais de 24h. A primeira janela da conversa nunca é retomada.
   mensagens da clínica não abrem nem fecham janela.
  */
 export function contarJanelas(mensagens: Mensagem[], clinicas: Clinica[]): Relatorio[] {
@@ -74,13 +77,17 @@ export function contarJanelas(mensagens: Mensagem[], clinicas: Clinica[]): Relat
   // 3. percorre as mensagens e abre janelas.
   // armazena o horário da última mensagem enviada por cada paciente em cada clínica.
   const ultimaDoPaciente = new Map<string, number>(); // chave map = "clinica|telefone" -> valor = ts
+  const ultimaDaConversa = new Map<string, number>(); // "clinica|telefone" -> ts, de qualquer remetente
   // armazena a quantidade de janelas abertas por clínica e por mês.
-  const contagem = new Map<string, { clinicId: string; month: string; windows: number }>(); // chave map = "idclinica|mês" -> valor = dados
+  const contagem = new Map<string, { clinicId: string; month: string; windows: number; retomadas: number }>(); // chave map = "idclinica|mês" -> valor = dados
 
   for (const m of unicas) {
+    const conversa = `${m.clinicId}|${m.patientPhone}`;
+    const ultimaQualquer = ultimaDaConversa.get(conversa);
+    ultimaDaConversa.set(conversa, m.ts);
+    
     if (m.from !== "patient") continue;
 
-    const conversa = `${m.clinicId}|${m.patientPhone}`;
     const anterior = ultimaDoPaciente.get(conversa);
     ultimaDoPaciente.set(conversa, m.ts);
 
@@ -88,17 +95,29 @@ export function contarJanelas(mensagens: Mensagem[], clinicas: Clinica[]): Relat
     const abreJanela = anterior === undefined || m.ts - anterior > JANELA_MS;
     if (!abreJanela) continue;
 
+    const retomada =
+      anterior !== undefined && ultimaQualquer !== undefined && m.ts - ultimaQualquer > JANELA_MS;
+
     const clinica = clinicasPorId.get(m.clinicId)!;
     const month = mesNoFuso(m.ts, clinica.timezone);
     const chave = `${m.clinicId}|${month}`;
     const atual = contagem.get(chave);
-    if (atual) atual.windows += 1;
-    else contagem.set(chave, { clinicId: m.clinicId, month, windows: 1 });
+    if (atual) {
+      atual.windows += 1;
+      if (retomada) atual.retomadas += 1;
+    } else {
+      contagem.set(chave, {
+        clinicId: m.clinicId,
+        month,
+        windows: 1,
+        retomadas: retomada ? 1 : 0,
+      });
+    }
   }
 
   // 4. aplica a cota e o excedente (tudo em centavos inteiros).
   const relatorios: Relatorio[] = [];
-  for (const { clinicId, month, windows } of contagem.values()) {
+  for (const { clinicId, month, windows, retomadas } of contagem.values()) {
     const clinica = clinicasPorId.get(clinicId)!;
     const quota = clinica.quotaPerProfessional * clinica.professionals;
     const overage = Math.max(0, windows - quota);
@@ -106,6 +125,7 @@ export function contarJanelas(mensagens: Mensagem[], clinicas: Clinica[]): Relat
       clinicId,
       month,
       windows,
+      retomadas,
       quota,
       overage,
       overageCents: overage * clinica.overageCents,

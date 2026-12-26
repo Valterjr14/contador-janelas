@@ -25,7 +25,7 @@ const inteiro = (min: number, max: number) => min + Math.floor(aleatorio() * (ma
 // clinicas fictícias, com fusos horários diferentes, para testar a função mesNoFuso.
 const clinicas: Clinica[] = [
   { id: "c1", timezone: "America/Maceio", professionals: 3, quotaPerProfessional: 100, overageCents: 50 },
-  { id: "c2", timezone: "America/Manaus", professionals: 2, quotaPerProfessional: 50, overageCents: 75 },
+  { id: "c2", timezone: "America/Manaus", professionals: 2, quotaPerProfessional: 50, overageCents: 50 },
 ];
 
 const PACIENTES_POR_CLINICA = 20_000;

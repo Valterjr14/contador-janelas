@@ -3,7 +3,7 @@ import { contarJanelas, mesNoFuso, type Clinica, type Mensagem } from "./janelas
 
 const clinica: Clinica = {
   id: "c1",
-  timezone: "America/Sao_Paulo",
+  timezone: "America/Maceio",
   professionals: 3,
   quotaPerProfessional: 100,
   overageCents: 50,
@@ -154,5 +154,47 @@ describe("cota e excedente", () => {
       overage: 2,
       overageCents: 100,
     });
+  });
+});
+
+// retomada de conversa: o paciente volta depois de mais de 24h sem nenhuma mensagem na conversa
+describe("retomada de conversa", () => {
+  test("paciente volta depois de mais de 24h sem nenhuma mensagem: é retomada", () => {
+    const [r] = contarJanelas(
+      [
+        msg("m1", "patient", "2027-03-01T09:00:00-03:00"),
+        msg("m2", "patient", "2027-03-03T09:00:00-03:00"),
+      ],
+      [clinica],
+    );
+    expect(r).toMatchObject({ windows: 2, retomadas: 1 });
+  });
+
+  test("primeira janela da conversa não é retomada", () => {
+    const [r] = contarJanelas([msg("m1", "patient", "2027-03-01T09:00:00-03:00")], [clinica]);
+    expect(r).toMatchObject({ windows: 1, retomadas: 0 });
+  });
+
+  test("janela após lembrete da clínica não é retomada, porque a conversa não ficou parada", () => {
+    const [r] = contarJanelas(
+      [
+        msg("m1", "patient", "2027-03-01T09:00:00-03:00"),
+        msg("m2", "clinic", "2027-03-02T09:00:00-03:00"), // lembrete
+        msg("m3", "patient", "2027-03-02T09:30:00-03:00"), // resposta: janela, mas há só 30min da última mensagem
+      ],
+      [clinica],
+    );
+    expect(r).toMatchObject({ windows: 2, retomadas: 0 });
+  });
+
+  test("retomada no limite de 24h01 sem nenhuma mensagem da conversa", () => {
+    const [r] = contarJanelas(
+      [
+        msg("m1", "patient", "2027-03-01T09:00:00-03:00"),
+        msg("m2", "patient", "2027-03-02T09:01:00-03:00"),
+      ],
+      [clinica],
+    );
+    expect(r).toMatchObject({ windows: 2, retomadas: 1 });
   });
 });
