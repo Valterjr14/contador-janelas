@@ -47,8 +47,8 @@ Medido com o CLI em Windows, sem contar a geração dos dados. Essas medições 
 
 | Mensagens | Tempo |
 |---|---|
-| 100 mil | 0,16 s |
-| 1 milhão | 2,23 s |
+| 100 mil | 0,39 s |
+| 1 milhão | 5,51 s |
 
 Os dados são gerados de forma aleatória, então os números de janelas servem para medir desempenho, não para validar a regra. A correção é coberta pelos testes.
 
