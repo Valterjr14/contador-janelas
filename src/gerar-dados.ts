@@ -1,7 +1,8 @@
 // gera dados fictícios para testar o contador com volume.
 // uso: bun run gerar-dados [quantidade] [pasta]
 import { mkdir } from "node:fs/promises";
-import type { Clinica, Mensagem } from "./janelas";
+import type { Clinica } from "./janelas";
+import type { Entrada } from "./atendimento";
 
 const quantidade = Number(process.argv[2] ?? 1_000_000);
 const pasta = process.argv[3] ?? "dados";
@@ -47,27 +48,40 @@ function horarioIso(ts: number, offsetHoras: number): string {
   return local.toISOString().slice(0, 19) + `${sinal}${abs}:00`;
 }
 
-// gera mensagens de pacientes e clínicas, com horários aleatórios dentro do mês de março de 2027.
-const mensagens: Mensagem[] = [];
+// gera mensagens de pacientes, clínicas e handoffs, com horários aleatórios dentro do mês de março de 2027.
+const entradas: Entrada[] = [];
 for (let i = 1; i <= quantidade; i++) {
   const ci = inteiro(0, clinicas.length - 1);
   const clinica = clinicas[ci]!;
   // paciente aleatório dentro de uma determinada clínica
   const paciente = ci * PACIENTES_POR_CLINICA + inteiro(0, PACIENTES_POR_CLINICA - 1);
   const ts = INICIO + Math.floor(aleatorio() * DIAS * 86_400_000);
+  const telefone = `+5511${String(paciente).padStart(8, "0")}`;
 
   // manda mensagens de pacientes e clinicas para o array
-  mensagens.push({
+  entradas.push({
     id: `m${i}`,
     clinicId: clinica.id,
-    patientPhone: `+5511${String(paciente).padStart(8, "0")}`,
+    patientPhone: telefone,
     from: aleatorio() < 0.7 ? "patient" : "clinic",
     sentAt: horarioIso(ts, deslocamentoHoras[clinica.id]!), // fora de ordem de propósito, para testar a ordenação
   });
+
+  // com 5% de chance, a conversa passa para um atendente (humano ou robô)
+  if (aleatorio() < 0.05) {
+    entradas.push({
+      type: "handoff",
+      id: `h${i}`,
+      clinicId: clinica.id,
+      patientPhone: telefone,
+      to: aleatorio() < 0.5 ? "human" : "bot",
+      sentAt: horarioIso(ts + 60_000, deslocamentoHoras[clinica.id]!),
+    });
+  }
 }
 
 // salva na pasta especificada, criando a pasta se não existir.
 await mkdir(pasta, { recursive: true });
 await Bun.write(`${pasta}/clinicas.json`, JSON.stringify(clinicas, null, 2));
-await Bun.write(`${pasta}/mensagens.json`, JSON.stringify(mensagens));
+await Bun.write(`${pasta}/mensagens.json`, JSON.stringify(entradas));
 console.log(`${quantidade} mensagens geradas em ${pasta}/`);
