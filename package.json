@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun test"
+    "test": "bun test",
+    "gerar-dados": "bun run src/gerar-dados.ts",
+    "relatorio": "bun run src/cli.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",
