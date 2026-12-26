@@ -1,5 +1,6 @@
 // uso: bun run relatorio <mensagens.json> <clinicas.json>
-import { contarJanelas, type Clinica, type Mensagem } from "./janelas";
+import { contarComAtendimento, type Entrada } from "./atendimento";
+import type { Clinica } from "./janelas";
 
 // formata centavos para real, com símbolo R$ e vírgula decimal, para exibir no relatório.
 const formatadorReal = new Intl.NumberFormat("pt-BR", {
@@ -19,11 +20,11 @@ if (!arquivoMensagens || !arquivoClinicas) {
 }
 
 try {
-  const mensagens = (await Bun.file(arquivoMensagens).json()) as Mensagem[];
+const mensagens = (await Bun.file(arquivoMensagens).json()) as Entrada[];
   const clinicas = (await Bun.file(arquivoClinicas).json()) as Clinica[];
 
   const inicio = performance.now();
-  const relatorio = contarJanelas(mensagens, clinicas);
+  const relatorio = contarComAtendimento(mensagens, clinicas);
   const segundos = ((performance.now() - inicio) / 1000).toFixed(2);
 
   const saida = relatorio.map((r) => ({

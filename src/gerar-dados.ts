@@ -24,7 +24,7 @@ const inteiro = (min: number, max: number) => min + Math.floor(aleatorio() * (ma
 
 // clinicas fictícias, com fusos horários diferentes, para testar a função mesNoFuso.
 const clinicas: Clinica[] = [
-  { id: "c1", timezone: "America/Maceio", professionals: 3, quotaPerProfessional: 100, overageCents: 50 },
+  { id: "c1", timezone: "America/Sao_Paulo", professionals: 3, quotaPerProfessional: 100, overageCents: 50 },
   { id: "c2", timezone: "America/Manaus", professionals: 2, quotaPerProfessional: 50, overageCents: 50 },
 ];
 
@@ -34,7 +34,7 @@ const DIAS = 31;
 
 // deslocamento de acordo com a localização da clínica, para gerar horários de envio de mensagens coerentes com o fuso horário.
 const deslocamentoHoras: Record<string, number> = {
-  c1: -3, // maceió, igual a brasília
+  c1: -3, // são paulo, igual a brasília
   c2: -4, // manaus
 };
 
@@ -60,7 +60,7 @@ for (let i = 1; i <= quantidade; i++) {
   mensagens.push({
     id: `m${i}`,
     clinicId: clinica.id,
-    patientPhone: `+55799${String(paciente).padStart(8, "0")}`,
+    patientPhone: `+5511${String(paciente).padStart(8, "0")}`,
     from: aleatorio() < 0.7 ? "patient" : "clinic",
     sentAt: horarioIso(ts, deslocamentoHoras[clinica.id]!), // fora de ordem de propósito, para testar a ordenação
   });

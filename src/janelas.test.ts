@@ -3,7 +3,7 @@ import { contarJanelas, mesNoFuso, type Clinica, type Mensagem } from "./janelas
 
 const clinica: Clinica = {
   id: "c1",
-  timezone: "America/Maceio",
+  timezone: "America/Sao_Paulo",
   professionals: 3,
   quotaPerProfessional: 100,
   overageCents: 50,
@@ -14,7 +14,7 @@ function msg(
   id: string,
   from: "patient" | "clinic",
   sentAt: string,
-  patientPhone = "+5579900000001",
+  patientPhone = "+5511900000001",
 ): Mensagem {
   return { id, clinicId: "c1", patientPhone, from, sentAt };
 }
@@ -89,7 +89,7 @@ describe("fuso horário e virada de mês", () => {
   // mesNoFuso usa o fuso da clínica, não o do servidor. Se o servidor estiver em UTC, a mensagem acima seria 2027-04-01T02:00:00Z, ou seja, abril.
   test("mesNoFuso usa o fuso informado, não o do servidor", () => {
     const ts = Date.parse("2027-03-31T23:00:00-03:00");
-    expect(mesNoFuso(ts, "America/Maceio")).toBe("2027-03");
+    expect(mesNoFuso(ts, "America/Sao_Paulo")).toBe("2027-03");
     expect(mesNoFuso(ts, "UTC")).toBe("2027-04");
   });
 });
